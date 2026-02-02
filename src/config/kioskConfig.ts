@@ -5,6 +5,9 @@
  * Estas configurações são compartilhadas entre TV e Controle.
  */
 
+// Tipos de animação disponíveis
+export type AnimationType = "fade" | "fade-zoom" | "slide-left" | "slide-right" | "slide-up" | "none";
+
 export const kioskConfig = {
   // URL do iframe com o placar da corrida
   // Se o site bloquear iframe, será exibido um aviso
@@ -43,6 +46,16 @@ export const kioskConfig = {
   // Tempo para retornar ao placar automaticamente (em segundos)
   defaultAutoReturn: 30,
   
+  // CONFIGURAÇÕES DE ANIMAÇÃO
+  animation: {
+    // Tipo de animação: "fade" | "fade-zoom" | "slide-left" | "slide-right" | "slide-up" | "none"
+    type: "fade-zoom" as AnimationType,
+    // Duração da animação em milissegundos (300-800ms recomendado)
+    duration: 500,
+    // Animação de entrada do slideshow
+    slideAnimation: "fade" as AnimationType,
+  },
+  
   // Canal de comunicação (BroadcastChannel)
   channelName: "kiosk-sync-channel",
   
@@ -61,6 +74,8 @@ export interface KioskState {
   autoInterval: number;
   autoReturn: number;
   lastUpdate: number;
+  // Estado de transição (para animações)
+  isTransitioning?: boolean;
 }
 
 // Estado inicial padrão
@@ -72,6 +87,7 @@ export const defaultKioskState: KioskState = {
   autoInterval: kioskConfig.defaultAutoInterval,
   autoReturn: kioskConfig.defaultAutoReturn,
   lastUpdate: Date.now(),
+  isTransitioning: false,
 };
 
 // Tipos de comandos para sincronização

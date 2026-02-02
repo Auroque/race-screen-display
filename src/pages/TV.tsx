@@ -12,11 +12,16 @@
  * COMUNICAÇÃO:
  * Recebe comandos via BroadcastChannel da tela de controle.
  * Funciona com múltiplas TVs simultaneamente.
+ * 
+ * ANIMAÇÕES:
+ * - Transições suaves entre modos (fade-zoom, slide, etc.)
+ * - Configurável via kioskConfig.animation
+ * - Fallback automático para navegadores sem suporte
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useKioskSync } from "@/hooks/useKioskSync";
-import { kioskConfig } from "@/config/kioskConfig";
+import { kioskConfig, KioskMode } from "@/config/kioskConfig";
 
 const TV = () => {
   // Hook de sincronização (modo TV = não é controller)
@@ -25,12 +30,86 @@ const TV = () => {
   // Estado para detectar erro no iframe
   const [iframeError, setIframeError] = useState(false);
   
-  // Timer do slideshow
-  const slideshowTimer = useRef<NodeJS.Timeout | null>(null);
+  // Estado de animação - controla transições entre modos
+  const [displayMode, setDisplayMode] = useState<KioskMode>(state.mode);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const [animationPhase, setAnimationPhase] = useState<"enter" | "exit" | "idle">("idle");
   
-  // Timer do modo automático
-  const autoModeTimer = useRef<NodeJS.Timeout | null>(null);
-  const autoReturnTimer = useRef<NodeJS.Timeout | null>(null);
+  // Estado do slide atual para animação
+  const [displaySlide, setDisplaySlide] = useState(state.currentSlide);
+  const [slideAnimating, setSlideAnimating] = useState(false);
+  
+  // Timer do slideshow
+  const slideshowTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  /**
+   * Classe CSS para o tipo de animação configurado
+   */
+  const getAnimationClass = useCallback((phase: "enter" | "exit") => {
+    const { type } = kioskConfig.animation;
+    
+    // Fallback: se navegador não suportar animações
+    if (!CSS.supports("animation", "none")) {
+      return "";
+    }
+    
+    switch (type) {
+      case "fade":
+        return phase === "exit" ? "anim-fade-out" : "anim-fade-in";
+      case "fade-zoom":
+        return phase === "exit" ? "anim-fade-zoom-out" : "anim-fade-zoom-in";
+      case "slide-left":
+        return phase === "exit" ? "anim-slide-left-out" : "anim-slide-left-in";
+      case "slide-right":
+        return phase === "exit" ? "anim-slide-right-out" : "anim-slide-right-in";
+      case "slide-up":
+        return phase === "exit" ? "anim-slide-up-out" : "anim-slide-up-in";
+      case "none":
+      default:
+        return "";
+    }
+  }, []);
+
+  /**
+   * Gerencia transição animada ao trocar de modo
+   */
+  useEffect(() => {
+    if (state.mode !== displayMode && !isAnimating) {
+      const { duration } = kioskConfig.animation;
+      
+      // Inicia animação de saída
+      setIsAnimating(true);
+      setAnimationPhase("exit");
+      
+      // Após animação de saída, troca o conteúdo e faz entrada
+      setTimeout(() => {
+        setDisplayMode(state.mode);
+        setAnimationPhase("enter");
+        
+        // Finaliza animação após entrada
+        setTimeout(() => {
+          setIsAnimating(false);
+          setAnimationPhase("idle");
+        }, duration);
+      }, duration);
+    }
+  }, [state.mode, displayMode, isAnimating]);
+
+  /**
+   * Gerencia animação de transição entre slides
+   */
+  useEffect(() => {
+    if (state.currentSlide !== displaySlide && !slideAnimating && displayMode === "sponsors") {
+      const { duration } = kioskConfig.animation;
+      
+      setSlideAnimating(true);
+      
+      setTimeout(() => {
+        setDisplaySlide(state.currentSlide);
+        setSlideAnimating(false);
+      }, duration / 2);
+    }
+  }, [state.currentSlide, displaySlide, slideAnimating, displayMode]);
 
   /**
    * Gerencia o slideshow automático de patrocinadores
@@ -53,7 +132,7 @@ const TV = () => {
    * Esconde o cursor após 1 segundo de inatividade
    */
   useEffect(() => {
-    let timer: NodeJS.Timeout;
+    let timer: ReturnType<typeof setTimeout>;
     
     const hideCursor = () => {
       document.body.classList.add("hide-cursor");
@@ -86,14 +165,25 @@ const TV = () => {
     }
   };
 
+  // Classe de animação baseada na fase atual
+  const contentAnimationClass = animationPhase !== "idle" 
+    ? getAnimationClass(animationPhase) 
+    : "";
+
+  // Duração CSS para animações
+  const animationStyle = {
+    "--animation-duration": `${kioskConfig.animation.duration}ms`
+  } as React.CSSProperties;
+
   return (
     <div 
       className="tv-container"
       onClick={handleClick}
+      style={animationStyle}
     >
       {/* MODO CORRIDA: exibe iframe com placar */}
-      {state.mode === "race" && (
-        <div className="tv-content">
+      {displayMode === "race" && (
+        <div className={`tv-content ${contentAnimationClass}`}>
           {iframeError ? (
             // Fallback se o iframe for bloqueado
             <div className="tv-fallback">
@@ -116,15 +206,15 @@ const TV = () => {
         </div>
       )}
 
-      {/* MODO PATROCINADORES: slideshow */}
-      {state.mode === "sponsors" && (
-        <div className="tv-sponsors">
+      {/* MODO PATROCINADORES: slideshow com animações */}
+      {displayMode === "sponsors" && (
+        <div className={`tv-sponsors ${contentAnimationClass}`}>
           {kioskConfig.sponsors.map((sponsor, index) => (
             <div
               key={sponsor.id}
               className={`tv-sponsor-slide ${
-                index === state.currentSlide ? "active" : "inactive"
-              }`}
+                index === displaySlide ? "active" : "inactive"
+              } ${slideAnimating && index === displaySlide ? "slide-entering" : ""}`}
             >
               <img
                 src={sponsor.logo}
