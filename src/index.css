@@ -102,177 +102,358 @@
     font-family: 'Inter', sans-serif;
   }
 
-  /* Esconder cursor após inatividade */
+  /* Esconder cursor */
   .hide-cursor {
     cursor: none !important;
   }
-
   .hide-cursor * {
     cursor: none !important;
   }
 }
 
+/* ========================================
+   TELA TV - Estilos de apresentação
+   ======================================== */
+
 @layer components {
-  /* Container fullscreen para TV */
-  .kiosk-container {
-    @apply w-screen h-screen overflow-hidden relative;
-    background: linear-gradient(135deg, hsl(var(--background)) 0%, hsl(220 20% 8%) 100%);
+  .tv-container {
+    @apply w-screen h-screen overflow-hidden;
+    background: hsl(var(--background));
   }
 
-  /* Iframe do placar */
-  .kiosk-iframe {
+  .tv-content {
+    @apply w-full h-full;
+  }
+
+  .tv-iframe {
     @apply w-full h-full border-0;
   }
 
-  /* Container do slideshow */
-  .sponsor-container {
-    @apply absolute inset-0 flex items-center justify-center;
+  /* Fallback quando iframe é bloqueado */
+  .tv-fallback {
+    @apply w-full h-full flex flex-col items-center justify-center text-center p-8;
+    background: linear-gradient(180deg, hsl(var(--background)) 0%, hsl(220 20% 8%) 100%);
+  }
+
+  .tv-fallback-icon {
+    @apply text-9xl mb-8;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  .tv-fallback-title {
+    @apply text-5xl font-bold mb-4;
+    font-family: 'Orbitron', sans-serif;
+    color: hsl(var(--foreground));
+  }
+
+  .tv-fallback-text {
+    @apply text-xl mb-6;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .tv-fallback-url {
+    @apply text-sm px-6 py-3 rounded-lg;
+    background: hsl(var(--secondary));
+    color: hsl(var(--muted-foreground));
+    font-family: monospace;
+  }
+
+  /* Slideshow de patrocinadores */
+  .tv-sponsors {
+    @apply w-full h-full relative;
     background: linear-gradient(180deg, hsl(var(--background)) 0%, hsl(220 20% 4%) 50%, hsl(var(--background)) 100%);
   }
 
-  /* Slide individual */
-  .sponsor-slide {
+  .tv-sponsor-slide {
     @apply absolute inset-0 flex flex-col items-center justify-center p-16;
     transition: opacity 0.8s ease-in-out;
   }
 
-  .sponsor-slide.active {
+  .tv-sponsor-slide.active {
     @apply opacity-100;
   }
 
-  .sponsor-slide.inactive {
-    @apply opacity-0;
+  .tv-sponsor-slide.inactive {
+    @apply opacity-0 pointer-events-none;
   }
 
-  /* Logo do patrocinador */
-  .sponsor-logo {
+  .tv-sponsor-logo {
     @apply max-w-4xl max-h-96 object-contain rounded-2xl;
-    filter: drop-shadow(0 20px 40px hsl(var(--kiosk-glow) / 0.3));
+    filter: drop-shadow(0 20px 40px hsl(var(--primary) / 0.3));
   }
 
-  /* Nome do patrocinador */
-  .sponsor-name {
-    @apply mt-8 text-4xl font-bold tracking-wider uppercase;
+  .tv-sponsor-name {
+    @apply mt-8 text-5xl font-bold tracking-wider uppercase;
     font-family: 'Orbitron', sans-serif;
     color: hsl(var(--foreground));
     text-shadow: 0 0 30px hsl(var(--primary) / 0.5);
   }
+}
 
-  /* Controles flutuantes */
-  .kiosk-controls {
-    @apply fixed bottom-8 left-1/2 -translate-x-1/2 flex gap-4 z-50;
-    transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+/* ========================================
+   TELA CONTROLE - Interface do operador
+   ======================================== */
+
+@layer components {
+  .control-container {
+    @apply min-h-screen flex flex-col;
+    background: hsl(var(--background));
   }
 
-  .kiosk-controls.hidden {
-    @apply opacity-0 pointer-events-none translate-y-4;
+  .control-header {
+    @apply sticky top-0 z-50 border-b;
+    background: hsl(var(--card));
+    border-color: hsl(var(--border));
   }
 
-  .kiosk-controls.visible {
-    @apply opacity-100 translate-y-0;
+  .control-header-content {
+    @apply max-w-2xl mx-auto px-4 py-4 flex items-center justify-between;
   }
 
-  /* Botões de controle */
-  .control-btn {
-    @apply px-8 py-4 text-lg font-semibold rounded-xl transition-all duration-300;
-    @apply flex items-center gap-3;
+  .control-title {
+    @apply flex items-center gap-2 text-xl font-bold;
     font-family: 'Orbitron', sans-serif;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
+    color: hsl(var(--foreground));
   }
 
-  .control-btn-primary {
-    @apply control-btn;
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(0 85% 40%) 100%);
-    color: hsl(var(--primary-foreground));
-    box-shadow: 0 4px 20px hsl(var(--primary) / 0.4), inset 0 1px 0 hsl(0 0% 100% / 0.2);
+  .control-status {
+    @apply text-sm;
   }
 
-  .control-btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 30px hsl(var(--primary) / 0.5), inset 0 1px 0 hsl(0 0% 100% / 0.2);
+  .status-connected {
+    @apply flex items-center gap-2 px-3 py-1.5 rounded-full;
+    background: hsl(var(--kiosk-success) / 0.2);
+    color: hsl(142 76% 55%);
   }
 
-  .control-btn-secondary {
-    @apply control-btn;
-    background: hsl(var(--secondary));
-    color: hsl(var(--secondary-foreground));
-    border: 1px solid hsl(var(--border));
-    box-shadow: 0 4px 20px hsl(0 0% 0% / 0.3);
-  }
-
-  .control-btn-secondary:hover {
+  .status-disconnected {
+    @apply flex items-center gap-2 px-3 py-1.5 rounded-full;
     background: hsl(var(--muted));
-    transform: translateY(-2px);
+    color: hsl(var(--muted-foreground));
   }
 
-  /* Toggle de modo automático */
-  .auto-toggle {
-    @apply flex items-center gap-3 px-6 py-3 rounded-xl;
+  .control-main {
+    @apply flex-1 max-w-2xl mx-auto w-full px-4 py-6 space-y-6;
+  }
+
+  .control-section {
+    @apply p-4 rounded-xl;
     background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
   }
 
-  .auto-toggle-active {
-    border-color: hsl(var(--kiosk-success));
-    box-shadow: 0 0 20px hsl(var(--kiosk-success) / 0.3);
-  }
-
-  /* Indicador de modo */
-  .mode-indicator {
-    @apply fixed top-6 right-6 px-6 py-3 rounded-full text-sm font-bold uppercase tracking-wider z-50;
-    font-family: 'Orbitron', sans-serif;
-    transition: opacity 0.5s ease-in-out;
-  }
-
-  .mode-indicator.race {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(0 85% 40%) 100%);
-    color: hsl(var(--primary-foreground));
-    box-shadow: 0 0 30px hsl(var(--primary) / 0.5);
-  }
-
-  .mode-indicator.sponsors {
-    background: linear-gradient(135deg, hsl(var(--accent)) 0%, hsl(45 100% 45%) 100%);
-    color: hsl(var(--accent-foreground));
-    box-shadow: 0 0 30px hsl(var(--accent) / 0.5);
-  }
-
-  /* Indicador de slideshow */
-  .slideshow-dots {
-    @apply fixed bottom-32 left-1/2 -translate-x-1/2 flex gap-3 z-40;
-    transition: opacity 0.5s ease-in-out;
-  }
-
-  .slideshow-dot {
-    @apply w-3 h-3 rounded-full transition-all duration-300;
-    background: hsl(var(--muted-foreground) / 0.5);
-  }
-
-  .slideshow-dot.active {
-    @apply w-8;
-    background: hsl(var(--primary));
-    box-shadow: 0 0 15px hsl(var(--primary) / 0.6);
-  }
-
-  /* Atalhos de teclado */
-  .keyboard-hint {
-    @apply fixed top-6 left-6 flex gap-4 text-sm z-50;
-    font-family: 'Inter', sans-serif;
-    transition: opacity 0.5s ease-in-out;
-  }
-
-  .keyboard-key {
-    @apply px-3 py-1.5 rounded-lg font-mono font-bold;
-    background: hsl(var(--secondary));
-    border: 1px solid hsl(var(--border));
+  .section-title {
+    @apply text-sm font-semibold uppercase tracking-wider mb-4;
     color: hsl(var(--muted-foreground));
   }
 
-  /* Borda decorativa de corrida */
-  .racing-border {
-    @apply fixed inset-0 pointer-events-none z-30;
-    border: 4px solid transparent;
-    border-image: linear-gradient(135deg, hsl(var(--primary)), transparent 30%, transparent 70%, hsl(var(--primary))) 1;
+  /* Estado atual */
+  .current-mode {
+    @apply flex gap-4;
+  }
+
+  .mode-card {
+    @apply flex-1 flex flex-col items-center gap-2 p-4 rounded-lg transition-all;
+    background: hsl(var(--secondary));
+    color: hsl(var(--muted-foreground));
+  }
+
+  .mode-card.active {
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(0 85% 40%) 100%);
+    color: hsl(var(--primary-foreground));
+    box-shadow: 0 4px 20px hsl(var(--primary) / 0.4);
+  }
+
+  /* Botões principais */
+  .control-buttons {
+    @apply flex flex-col gap-3;
+  }
+
+  .control-btn-main {
+    @apply flex items-center justify-center gap-3 px-6 py-4 rounded-xl font-semibold text-lg transition-all;
+    background: hsl(var(--secondary));
+    color: hsl(var(--secondary-foreground));
+    border: 2px solid transparent;
+  }
+
+  .control-btn-main:hover {
+    background: hsl(var(--muted));
+  }
+
+  .control-btn-main.active {
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(0 85% 40%) 100%);
+    color: hsl(var(--primary-foreground));
+    box-shadow: 0 4px 20px hsl(var(--primary) / 0.4);
+  }
+
+  .control-btn-main.sponsors.active {
+    background: linear-gradient(135deg, hsl(var(--accent)) 0%, hsl(45 100% 45%) 100%);
+    color: hsl(var(--accent-foreground));
+    box-shadow: 0 4px 20px hsl(var(--accent) / 0.4);
+  }
+
+  /* Navegação de slides */
+  .slide-navigation {
+    @apply flex items-center justify-center gap-4 mb-4;
+  }
+
+  .nav-btn {
+    @apply p-3 rounded-lg transition-all;
+    background: hsl(var(--secondary));
+    color: hsl(var(--secondary-foreground));
+  }
+
+  .nav-btn:hover {
+    background: hsl(var(--muted));
+  }
+
+  .slide-indicator {
+    @apply flex items-baseline gap-1 text-2xl font-bold;
+    font-family: 'Orbitron', sans-serif;
+  }
+
+  .slide-current {
+    color: hsl(var(--primary));
+  }
+
+  .slide-separator {
+    color: hsl(var(--muted-foreground));
+  }
+
+  .slide-total {
+    color: hsl(var(--muted-foreground));
+  }
+
+  .slide-previews {
+    @apply grid grid-cols-2 gap-2;
+  }
+
+  .slide-preview {
+    @apply flex flex-col gap-2 p-2 rounded-lg transition-all text-left;
+    background: hsl(var(--secondary));
+    border: 2px solid transparent;
+  }
+
+  .slide-preview:hover {
+    background: hsl(var(--muted));
+  }
+
+  .slide-preview.active {
+    border-color: hsl(var(--primary));
+    box-shadow: 0 0 15px hsl(var(--primary) / 0.3);
+  }
+
+  .slide-preview img {
+    @apply w-full h-20 object-cover rounded;
+  }
+
+  .slide-preview span {
+    @apply text-xs truncate;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* Toggle automático */
+  .auto-toggle-btn {
+    @apply w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all;
+    background: hsl(var(--secondary));
+    color: hsl(var(--secondary-foreground));
+  }
+
+  .auto-toggle-btn:hover {
+    background: hsl(var(--muted));
+  }
+
+  .auto-toggle-btn.active {
+    background: hsl(var(--kiosk-success) / 0.2);
+    color: hsl(142 76% 55%);
+    border: 1px solid hsl(142 76% 45%);
+  }
+
+  .toggle-status {
+    @apply ml-auto text-sm font-bold;
+  }
+
+  .auto-info {
+    @apply mt-3 text-sm;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* Configurações */
+  .settings-toggle {
+    @apply w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all;
+    background: hsl(var(--secondary));
+    color: hsl(var(--secondary-foreground));
+  }
+
+  .settings-toggle:hover {
+    background: hsl(var(--muted));
+  }
+
+  .settings-panel {
+    @apply mt-4 space-y-4;
+  }
+
+  .setting-item {
+    @apply space-y-2;
+  }
+
+  .setting-item label {
+    @apply flex items-center gap-2 text-sm;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .setting-input {
+    @apply w-full px-4 py-2 rounded-lg;
+    background: hsl(var(--secondary));
+    border: 1px solid hsl(var(--border));
+    color: hsl(var(--foreground));
+  }
+
+  .setting-input:focus {
+    outline: none;
+    border-color: hsl(var(--primary));
+    box-shadow: 0 0 10px hsl(var(--primary) / 0.3);
+  }
+
+  /* Instruções */
+  .instructions {
+    background: hsl(var(--secondary));
+  }
+
+  .instructions-list {
+    @apply space-y-2 text-sm mb-4;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .instructions-list li {
+    @apply pl-4;
+  }
+
+  .instructions-list code {
+    @apply px-2 py-0.5 rounded text-xs;
+    background: hsl(var(--card));
+    color: hsl(var(--primary));
+  }
+
+  .network-warning {
+    @apply text-xs p-3 rounded-lg;
+    background: hsl(var(--accent) / 0.1);
+    color: hsl(var(--accent));
+    border: 1px solid hsl(var(--accent) / 0.3);
+  }
+
+  /* Footer */
+  .control-footer {
+    @apply text-center py-4 text-xs;
+    color: hsl(var(--muted-foreground));
+    border-top: 1px solid hsl(var(--border));
+  }
+}
+
+@layer utilities {
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
   }
 }
 
