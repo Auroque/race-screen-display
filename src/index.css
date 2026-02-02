@@ -450,15 +450,201 @@
   }
 }
 
+/* ========================================
+   ANIMAÇÕES DE TRANSIÇÃO TV
+   Duração controlada via CSS variable --animation-duration
+   ======================================== */
+
 @layer utilities {
+  /* Fallback: verifica suporte a animações */
+  @supports not (animation: none) {
+    .anim-fade-in,
+    .anim-fade-out,
+    .anim-fade-zoom-in,
+    .anim-fade-zoom-out,
+    .anim-slide-left-in,
+    .anim-slide-left-out,
+    .anim-slide-right-in,
+    .anim-slide-right-out,
+    .anim-slide-up-in,
+    .anim-slide-up-out {
+      animation: none !important;
+    }
+  }
+
+  /* ======== FADE ======== */
+  .anim-fade-in {
+    animation: kioskFadeIn var(--animation-duration, 500ms) ease-out forwards;
+  }
+
+  .anim-fade-out {
+    animation: kioskFadeOut var(--animation-duration, 500ms) ease-in forwards;
+  }
+
+  @keyframes kioskFadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes kioskFadeOut {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* ======== FADE + ZOOM ======== */
+  .anim-fade-zoom-in {
+    animation: kioskFadeZoomIn var(--animation-duration, 500ms) ease-out forwards;
+  }
+
+  .anim-fade-zoom-out {
+    animation: kioskFadeZoomOut var(--animation-duration, 500ms) ease-in forwards;
+  }
+
+  @keyframes kioskFadeZoomIn {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes kioskFadeZoomOut {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+
+  /* ======== SLIDE LEFT ======== */
+  .anim-slide-left-in {
+    animation: kioskSlideLeftIn var(--animation-duration, 500ms) ease-out forwards;
+  }
+
+  .anim-slide-left-out {
+    animation: kioskSlideLeftOut var(--animation-duration, 500ms) ease-in forwards;
+  }
+
+  @keyframes kioskSlideLeftIn {
+    from {
+      opacity: 0;
+      transform: translateX(50px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes kioskSlideLeftOut {
+    from {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateX(-50px);
+    }
+  }
+
+  /* ======== SLIDE RIGHT ======== */
+  .anim-slide-right-in {
+    animation: kioskSlideRightIn var(--animation-duration, 500ms) ease-out forwards;
+  }
+
+  .anim-slide-right-out {
+    animation: kioskSlideRightOut var(--animation-duration, 500ms) ease-in forwards;
+  }
+
+  @keyframes kioskSlideRightIn {
+    from {
+      opacity: 0;
+      transform: translateX(-50px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes kioskSlideRightOut {
+    from {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateX(50px);
+    }
+  }
+
+  /* ======== SLIDE UP ======== */
+  .anim-slide-up-in {
+    animation: kioskSlideUpIn var(--animation-duration, 500ms) ease-out forwards;
+  }
+
+  .anim-slide-up-out {
+    animation: kioskSlideUpOut var(--animation-duration, 500ms) ease-in forwards;
+  }
+
+  @keyframes kioskSlideUpIn {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes kioskSlideUpOut {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-30px);
+    }
+  }
+
+  /* ======== SLIDE ENTER (para slides de patrocinadores) ======== */
+  .slide-entering {
+    animation: slideEnter var(--animation-duration, 500ms) ease-out forwards;
+  }
+
+  @keyframes slideEnter {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  /* ======== PULSE (indicadores) ======== */
   @keyframes pulse {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.6; }
   }
-}
 
-@layer utilities {
-  /* Animação de pulse para indicadores */
   .pulse-glow {
     animation: pulseGlow 2s ease-in-out infinite;
   }
@@ -469,22 +655,6 @@
     }
     50% {
       box-shadow: 0 0 40px hsl(var(--primary) / 0.7);
-    }
-  }
-
-  /* Fade in/out */
-  .fade-in {
-    animation: fadeIn 0.8s ease-in-out;
-  }
-
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: scale(0.98);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
     }
   }
 }
