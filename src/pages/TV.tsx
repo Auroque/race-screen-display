@@ -1,34 +1,48 @@
 /**
- * TELA DE APRESENTAÇÃO (TV)
+ * TELA DE APRESENTAÇÃO (TV) - MULTI-TV
  * 
  * Esta página deve ser aberta nas TVs em modo fullscreen/kiosk.
- * Não exibe controles, botões ou cursor - apenas o conteúdo.
+ * Cada TV é identificada por um ID na URL.
  * 
  * USO:
- * 1. Abra esta URL nas TVs: /tv
- * 2. Pressione F11 para fullscreen
- * 3. O conteúdo será controlado remotamente via /controle
+ * 1. TV 1: /tv?id=tv1
+ * 2. TV 2: /tv?id=tv2
+ * 3. TV 3: /tv?id=tv3
+ * 4. TV 4: /tv?id=tv4
+ * 5. Pressione F11 para fullscreen
  * 
- * COMUNICAÇÃO:
- * Recebe comandos via BroadcastChannel da tela de controle.
- * Funciona com múltiplas TVs simultaneamente.
+ * MODOS DE EXIBIÇÃO:
+ * - race: Placar principal (iframe)
+ * - race2: Corrida alternativa (outro iframe)
+ * - sponsors: Slideshow de patrocinadores
  * 
  * ANIMAÇÕES:
  * - Transições suaves entre modos (fade-zoom, slide, etc.)
  * - Configurável via kioskConfig.animation
- * - Fallback automático para navegadores sem suporte
  */
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useKioskSync } from "@/hooks/useKioskSync";
 import { kioskConfig, KioskMode } from "@/config/kioskConfig";
 
 const TV = () => {
+  // Obtém o ID da TV da URL (?id=tv1)
+  const [searchParams] = useSearchParams();
+  const tvId = searchParams.get("id") || "tv1";
+
+  // Valida se o ID é válido
+  const isValidTv = useMemo(() => 
+    kioskConfig.tvs.some(tv => tv.id === tvId),
+    [tvId]
+  );
+
   // Hook de sincronização (modo TV = não é controller)
-  const { state, nextSlide } = useKioskSync({ isController: false });
+  const { state, nextSlide } = useKioskSync({ isController: false, tvId });
   
   // Estado para detectar erro no iframe
   const [iframeError, setIframeError] = useState(false);
+  const [iframe2Error, setIframe2Error] = useState(false);
   
   // Estado de animação - controla transições entre modos
   const [displayMode, setDisplayMode] = useState<KioskMode>(state.mode);
@@ -77,16 +91,13 @@ const TV = () => {
     if (state.mode !== displayMode && !isAnimating) {
       const { duration } = kioskConfig.animation;
       
-      // Inicia animação de saída
       setIsAnimating(true);
       setAnimationPhase("exit");
       
-      // Após animação de saída, troca o conteúdo e faz entrada
       setTimeout(() => {
         setDisplayMode(state.mode);
         setAnimationPhase("enter");
         
-        // Finaliza animação após entrada
         setTimeout(() => {
           setIsAnimating(false);
           setAnimationPhase("idle");
@@ -144,7 +155,6 @@ const TV = () => {
       timer = setTimeout(hideCursor, 1000);
     };
 
-    // Inicia com cursor escondido
     timer = setTimeout(hideCursor, 1000);
     
     window.addEventListener("mousemove", showCursor);
@@ -175,32 +185,76 @@ const TV = () => {
     "--animation-duration": `${kioskConfig.animation.duration}ms`
   } as React.CSSProperties;
 
+  // Se TV ID inválido, mostra erro
+  if (!isValidTv) {
+    return (
+      <div className="tv-container" style={animationStyle}>
+        <div className="tv-fallback">
+          <div className="tv-fallback-icon">❌</div>
+          <h1 className="tv-fallback-title">TV não encontrada</h1>
+          <p className="tv-fallback-text">
+            O ID "{tvId}" não é válido.
+          </p>
+          <p className="tv-fallback-url">
+            Use: /tv?id=tv1 | tv2 | tv3 | tv4
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div 
       className="tv-container"
       onClick={handleClick}
       style={animationStyle}
     >
-      {/* MODO CORRIDA: exibe iframe com placar */}
+      {/* Indicador de TV (visível apenas brevemente) */}
+      <div className="tv-id-indicator">{tvId.toUpperCase()}</div>
+
+      {/* MODO CORRIDA 1: exibe iframe principal */}
       {displayMode === "race" && (
         <div className={`tv-content ${contentAnimationClass}`}>
           {iframeError ? (
-            // Fallback se o iframe for bloqueado
             <div className="tv-fallback">
               <div className="tv-fallback-icon">🏁</div>
               <h1 className="tv-fallback-title">Placar ao Vivo</h1>
               <p className="tv-fallback-text">
                 O site do placar não permite exibição em iframe.
               </p>
-              <p className="tv-fallback-url">{kioskConfig.iframeUrl}</p>
+              <p className="tv-fallback-url">{state.iframeUrl}</p>
             </div>
           ) : (
             <iframe
-              src={kioskConfig.iframeUrl}
+              src={state.iframeUrl}
               className="tv-iframe"
               title="Placar da Corrida"
               allow="autoplay; fullscreen"
               onError={() => setIframeError(true)}
+            />
+          )}
+        </div>
+      )}
+
+      {/* MODO CORRIDA 2: exibe iframe alternativo */}
+      {displayMode === "race2" && (
+        <div className={`tv-content ${contentAnimationClass}`}>
+          {iframe2Error ? (
+            <div className="tv-fallback">
+              <div className="tv-fallback-icon">🏎️</div>
+              <h1 className="tv-fallback-title">Corrida Alternativa</h1>
+              <p className="tv-fallback-text">
+                O site não permite exibição em iframe.
+              </p>
+              <p className="tv-fallback-url">{state.iframeUrl2}</p>
+            </div>
+          ) : (
+            <iframe
+              src={state.iframeUrl2}
+              className="tv-iframe"
+              title="Corrida Alternativa"
+              allow="autoplay; fullscreen"
+              onError={() => setIframe2Error(true)}
             />
           )}
         </div>

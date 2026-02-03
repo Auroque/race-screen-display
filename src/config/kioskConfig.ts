@@ -1,17 +1,38 @@
 /**
- * CONFIGURAÇÕES CENTRALIZADAS DO KIOSK
+ * CONFIGURAÇÕES CENTRALIZADAS DO KIOSK - MULTI-TV
+ * 
+ * Suporta controle individual de múltiplas TVs.
+ * Cada TV é identificada por um ID único (tv1, tv2, tv3, tv4).
  * 
  * Altere os valores abaixo conforme necessário.
- * Estas configurações são compartilhadas entre TV e Controle.
  */
 
 // Tipos de animação disponíveis
 export type AnimationType = "fade" | "fade-zoom" | "slide-left" | "slide-right" | "slide-up" | "none";
 
+// Modos de exibição possíveis
+export type KioskMode = "race" | "race2" | "sponsors";
+
+// Interface para configuração de uma TV
+export interface TVConfig {
+  id: string;
+  name: string;
+}
+
 export const kioskConfig = {
-  // URL do iframe com o placar da corrida
-  // Se o site bloquear iframe, será exibido um aviso
-  iframeUrl: "https://www.formula1.com/en/racing/2024",
+  // Lista de TVs disponíveis no sistema
+  tvs: [
+    { id: "tv1", name: "TV 1" },
+    { id: "tv2", name: "TV 2" },
+    { id: "tv3", name: "TV 3" },
+    { id: "tv4", name: "TV 4" },
+  ] as TVConfig[],
+
+  // URLs padrão dos iframes
+  defaultUrls: {
+    race: "https://www.formula1.com/en/racing/2024",
+    race2: "https://www.formula1.com/en/results/2024/races",
+  },
   
   // Lista de imagens dos patrocinadores
   sponsors: [
@@ -57,47 +78,50 @@ export const kioskConfig = {
   },
   
   // Canal de comunicação (BroadcastChannel)
-  channelName: "kiosk-sync-channel",
+  channelName: "kiosk-sync-channel-v2",
   
-  // Chave do localStorage para estado persistente
-  storageKey: "kiosk-state",
+  // Prefixo da chave do localStorage para estado persistente
+  storageKeyPrefix: "kiosk-state-",
 };
 
-// Tipos para o estado do kiosk
-export type KioskMode = "race" | "sponsors";
-
-export interface KioskState {
+// Estado de uma TV individual
+export interface TVState {
+  tvId: string;
   mode: KioskMode;
   currentSlide: number;
   autoMode: boolean;
   slideTime: number;
   autoInterval: number;
   autoReturn: number;
+  iframeUrl: string;      // URL atual do iframe (dinâmica)
+  iframeUrl2: string;     // URL da corrida alternativa
   lastUpdate: number;
-  // Estado de transição (para animações)
   isTransitioning?: boolean;
 }
 
-// Estado inicial padrão
-export const defaultKioskState: KioskState = {
+// Estado inicial padrão para uma TV
+export const createDefaultTVState = (tvId: string): TVState => ({
+  tvId,
   mode: "race",
   currentSlide: 0,
   autoMode: false,
   slideTime: kioskConfig.defaultSlideTime,
   autoInterval: kioskConfig.defaultAutoInterval,
   autoReturn: kioskConfig.defaultAutoReturn,
+  iframeUrl: kioskConfig.defaultUrls.race,
+  iframeUrl2: kioskConfig.defaultUrls.race2,
   lastUpdate: Date.now(),
   isTransitioning: false,
-};
+});
 
 // Tipos de comandos para sincronização
 export type KioskCommand = 
-  | { type: "SET_MODE"; mode: KioskMode }
-  | { type: "SET_SLIDE"; index: number }
-  | { type: "NEXT_SLIDE" }
-  | { type: "SET_AUTO_MODE"; enabled: boolean }
-  | { type: "SET_SLIDE_TIME"; seconds: number }
-  | { type: "SET_AUTO_INTERVAL"; seconds: number }
-  | { type: "SET_AUTO_RETURN"; seconds: number }
-  | { type: "SYNC_STATE"; state: KioskState }
-  | { type: "REQUEST_STATE" };
+  | { type: "SET_MODE"; tvId: string; mode: KioskMode }
+  | { type: "SET_SLIDE"; tvId: string; index: number }
+  | { type: "NEXT_SLIDE"; tvId: string }
+  | { type: "SET_AUTO_MODE"; tvId: string; enabled: boolean }
+  | { type: "SET_SLIDE_TIME"; tvId: string; seconds: number }
+  | { type: "SET_IFRAME_URL"; tvId: string; url: string; urlType: "race" | "race2" }
+  | { type: "SYNC_STATE"; tvId: string; state: TVState }
+  | { type: "REQUEST_STATE"; tvId: string }
+  | { type: "APPLY_TO_ALL"; action: Omit<KioskCommand, "tvId"> & { tvId?: string } };
