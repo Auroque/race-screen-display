@@ -155,6 +155,24 @@ export const useKioskSync = ({ isController, tvId }: UseKioskSyncOptions) => {
   }, [sendCommand, persistState]);
 
   /**
+   * Atualiza patrocinadores de uma TV
+   */
+  const updateSponsors = useCallback((targetTvId: string, sponsors: typeof kioskConfig.sponsors) => {
+    sendCommand({ type: "UPDATE_SPONSORS", tvId: targetTvId, sponsors });
+    
+    setAllTvsState(prev => {
+      const updated = {
+        ...prev[targetTvId],
+        sponsors,
+        currentSlide: 0,
+        lastUpdate: Date.now()
+      };
+      persistState(updated);
+      return { ...prev, [targetTvId]: updated };
+    });
+  }, [sendCommand, persistState]);
+
+  /**
    * Aplica comando para todas as TVs
    */
   const applyToAll = useCallback((action: { type: string; [key: string]: any }) => {
@@ -171,6 +189,8 @@ export const useKioskSync = ({ isController, tvId }: UseKioskSyncOptions) => {
         } else if (action.type === "SET_IFRAME_URL") {
           const urlKey = action.urlType === "race" ? "iframeUrl" : "iframeUrl2";
           updated[tv.id] = { ...updated[tv.id], [urlKey]: action.url, lastUpdate: Date.now() };
+        } else if (action.type === "UPDATE_SPONSORS") {
+          updated[tv.id] = { ...updated[tv.id], sponsors: action.sponsors, currentSlide: 0, lastUpdate: Date.now() };
         }
         persistState(updated[tv.id]);
       });
@@ -238,6 +258,13 @@ export const useKioskSync = ({ isController, tvId }: UseKioskSyncOptions) => {
           setTvState(prev => {
             const urlKey = command.urlType === "race" ? "iframeUrl" : "iframeUrl2";
             const newState = { ...prev, [urlKey]: command.url, lastUpdate: Date.now() };
+            persistState(newState);
+            return newState;
+          });
+          break;
+        case "UPDATE_SPONSORS":
+          setTvState(prev => {
+            const newState = { ...prev, sponsors: command.sponsors, currentSlide: 0, lastUpdate: Date.now() };
             persistState(newState);
             return newState;
           });
@@ -335,6 +362,7 @@ export const useKioskSync = ({ isController, tvId }: UseKioskSyncOptions) => {
     setAutoMode,
     setSlideTime,
     setIframeUrl,
+    updateSponsors,
     applyToAll,
     sendCommand,
   };

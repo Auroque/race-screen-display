@@ -263,7 +263,7 @@ const TV = () => {
       {/* MODO PATROCINADORES: slideshow com animações */}
       {displayMode === "sponsors" && (
         <div className={`tv-sponsors ${contentAnimationClass}`}>
-          {kioskConfig.sponsors.map((sponsor, index) => (
+          {(state.sponsors || kioskConfig.sponsors).map((sponsor, index) => (
             <div
               key={sponsor.id}
               className={`tv-sponsor-slide ${
@@ -274,6 +274,10 @@ const TV = () => {
                 src={sponsor.logo}
                 alt={sponsor.name}
                 className="tv-sponsor-logo"
+                onError={(e) => {
+                  // Se imagem falhar, esconde o slide
+                  (e.target as HTMLImageElement).style.display = 'none';
+                }}
               />
               <span className="tv-sponsor-name">{sponsor.name}</span>
             </div>
