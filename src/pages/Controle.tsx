@@ -15,9 +15,9 @@
  * - Aplicar comandos para todas as TVs de uma vez
  */
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useKioskSync } from "@/hooks/useKioskSync";
-import { kioskConfig, KioskMode } from "@/config/kioskConfig";
+import { kioskConfig, KioskMode, Sponsor } from "@/config/kioskConfig";
 import { 
   Play, 
   Users, 
@@ -32,7 +32,9 @@ import {
   Link,
   Send,
   CheckCircle,
-  Flag
+  Flag,
+  Image,
+  RefreshCw
 } from "lucide-react";
 
 const Controle = () => {
@@ -45,6 +47,7 @@ const Controle = () => {
     setAutoMode,
     setSlideTime,
     setIframeUrl,
+    updateSponsors,
     applyToAll,
   } = useKioskSync({ isController: true });
 
@@ -55,17 +58,29 @@ const Controle = () => {
   const [editedUrl1, setEditedUrl1] = useState("");
   const [editedUrl2, setEditedUrl2] = useState("");
   
+  // Texto de patrocinadores (uma URL por linha)
+  const [sponsorUrls, setSponsorUrls] = useState("");
+  
   // Painel de configurações
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Estado da TV selecionada
   const currentTvState = allTvsState[selectedTv];
 
+  // Patrocinadores atuais da TV selecionada
+  const currentSponsors = useMemo(() => 
+    currentTvState?.sponsors || kioskConfig.sponsors,
+    [currentTvState]
+  );
+
   // Atualiza URLs editáveis quando muda de TV
   const handleTvSelect = (tvId: string) => {
     setSelectedTv(tvId);
     setEditedUrl1(allTvsState[tvId]?.iframeUrl || "");
     setEditedUrl2(allTvsState[tvId]?.iframeUrl2 || "");
+    // Carrega patrocinadores atuais da TV no textarea
+    const tvSponsors = allTvsState[tvId]?.sponsors || kioskConfig.sponsors;
+    setSponsorUrls(tvSponsors.map(s => s.logo).join("\n"));
   };
 
   // Aplica URL apenas para a TV selecionada
@@ -81,6 +96,35 @@ const Controle = () => {
     const url = urlType === "race" ? editedUrl1 : editedUrl2;
     if (url.trim()) {
       applyToAll({ type: "SET_IFRAME_URL", url: url.trim(), urlType });
+    }
+  };
+
+  // Converte texto de URLs em lista de patrocinadores
+  const parseSponsorsFromText = (text: string): Sponsor[] => {
+    return text
+      .split("\n")
+      .map((line, index) => line.trim())
+      .filter(url => url.length > 0 && (url.startsWith("http://") || url.startsWith("https://")))
+      .map((url, index) => ({
+        id: index + 1,
+        name: `Patrocinador ${index + 1}`,
+        logo: url
+      }));
+  };
+
+  // Aplica patrocinadores para a TV selecionada
+  const applySponsorsToSelected = () => {
+    const sponsors = parseSponsorsFromText(sponsorUrls);
+    if (sponsors.length > 0) {
+      updateSponsors(selectedTv, sponsors);
+    }
+  };
+
+  // Aplica patrocinadores para todas as TVs
+  const applySponsorsToAll = () => {
+    const sponsors = parseSponsorsFromText(sponsorUrls);
+    if (sponsors.length > 0) {
+      applyToAll({ type: "UPDATE_SPONSORS", sponsors });
     }
   };
 
@@ -294,13 +338,73 @@ const Controle = () => {
           </div>
         </section>
 
+        {/* Configuração de Patrocinadores */}
+        <section className="control-section">
+          <h2 className="section-title">
+            <Image className="w-5 h-5" />
+            Patrocinadores (Imagens)
+          </h2>
+          <div className="sponsors-editor">
+            <label className="url-label">
+              Cole os links das imagens (um por linha)
+            </label>
+            <textarea
+              value={sponsorUrls}
+              onChange={(e) => setSponsorUrls(e.target.value)}
+              placeholder={`https://exemplo.com/logo1.png\nhttps://exemplo.com/logo2.jpg\nhttps://exemplo.com/logo3.png`}
+              className="sponsors-textarea"
+              rows={5}
+            />
+            <div className="sponsors-actions">
+              <button 
+                onClick={applySponsorsToSelected} 
+                className="url-btn"
+                title="Aplicar nesta TV"
+              >
+                <RefreshCw className="w-4 h-4" />
+                Atualizar nesta TV
+              </button>
+              <button 
+                onClick={applySponsorsToAll} 
+                className="url-btn all"
+                title="Aplicar em todas"
+              >
+                <RefreshCw className="w-4 h-4" />
+                Atualizar em todas
+              </button>
+            </div>
+            <p className="sponsors-count">
+              {parseSponsorsFromText(sponsorUrls).length} imagem(ns) válida(s)
+            </p>
+          </div>
+          
+          {/* Preview dos patrocinadores atuais */}
+          <div className="current-sponsors">
+            <h3 className="sponsors-subtitle">Patrocinadores atuais ({currentSponsors.length}):</h3>
+            <div className="sponsors-preview-grid">
+              {currentSponsors.map((sponsor, index) => (
+                <div key={sponsor.id} className="sponsor-preview-item">
+                  <img 
+                    src={sponsor.logo} 
+                    alt={sponsor.name}
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='60' viewBox='0 0 100 60'%3E%3Crect fill='%23333' width='100' height='60'/%3E%3Ctext fill='%23666' font-size='10' x='50%25' y='50%25' text-anchor='middle' dy='.3em'%3EErro%3C/text%3E%3C/svg%3E";
+                    }}
+                  />
+                  <span>{index + 1}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Navegação de slides (só aparece no modo patrocinadores) */}
         {currentTvState?.mode === "sponsors" && (
           <section className="control-section">
             <h2 className="section-title">Navegação de Slides</h2>
             <div className="slide-navigation">
               <button
-                onClick={() => setSlide(selectedTv, (currentTvState.currentSlide - 1 + kioskConfig.sponsors.length) % kioskConfig.sponsors.length)}
+                onClick={() => setSlide(selectedTv, (currentTvState.currentSlide - 1 + currentSponsors.length) % currentSponsors.length)}
                 className="nav-btn"
               >
                 <ChevronLeft className="w-6 h-6" />
@@ -308,10 +412,10 @@ const Controle = () => {
               <div className="slide-indicator">
                 <span className="slide-current">{currentTvState.currentSlide + 1}</span>
                 <span className="slide-separator">/</span>
-                <span className="slide-total">{kioskConfig.sponsors.length}</span>
+                <span className="slide-total">{currentSponsors.length}</span>
               </div>
               <button
-                onClick={() => setSlide(selectedTv, (currentTvState.currentSlide + 1) % kioskConfig.sponsors.length)}
+                onClick={() => setSlide(selectedTv, (currentTvState.currentSlide + 1) % currentSponsors.length)}
                 className="nav-btn"
               >
                 <ChevronRight className="w-6 h-6" />
@@ -320,7 +424,7 @@ const Controle = () => {
             
             {/* Preview dos slides */}
             <div className="slide-previews">
-              {kioskConfig.sponsors.map((sponsor, index) => (
+              {currentSponsors.map((sponsor, index) => (
                 <button
                   key={sponsor.id}
                   onClick={() => setSlide(selectedTv, index)}
@@ -383,6 +487,7 @@ const Controle = () => {
             <li>Selecione a TV desejada acima</li>
             <li>Use os botões para alternar o conteúdo</li>
             <li>Altere as URLs dos iframes em tempo real</li>
+            <li>Cole links de imagens dos patrocinadores (um por linha)</li>
             <li>Use "Todas" para aplicar em todas as TVs</li>
           </ol>
           <div className="network-warning">

@@ -84,6 +84,13 @@ export const kioskConfig = {
   storageKeyPrefix: "kiosk-state-",
 };
 
+// Estrutura de um patrocinador
+export interface Sponsor {
+  id: number;
+  name: string;
+  logo: string;
+}
+
 // Estado de uma TV individual
 export interface TVState {
   tvId: string;
@@ -95,6 +102,7 @@ export interface TVState {
   autoReturn: number;
   iframeUrl: string;      // URL atual do iframe (dinâmica)
   iframeUrl2: string;     // URL da corrida alternativa
+  sponsors: Sponsor[];    // Lista dinâmica de patrocinadores
   lastUpdate: number;
   isTransitioning?: boolean;
 }
@@ -110,6 +118,7 @@ export const createDefaultTVState = (tvId: string): TVState => ({
   autoReturn: kioskConfig.defaultAutoReturn,
   iframeUrl: kioskConfig.defaultUrls.race,
   iframeUrl2: kioskConfig.defaultUrls.race2,
+  sponsors: kioskConfig.sponsors, // Começa com patrocinadores padrão
   lastUpdate: Date.now(),
   isTransitioning: false,
 });
@@ -122,6 +131,7 @@ export type KioskCommand =
   | { type: "SET_AUTO_MODE"; tvId: string; enabled: boolean }
   | { type: "SET_SLIDE_TIME"; tvId: string; seconds: number }
   | { type: "SET_IFRAME_URL"; tvId: string; url: string; urlType: "race" | "race2" }
+  | { type: "UPDATE_SPONSORS"; tvId: string; sponsors: Sponsor[] }
   | { type: "SYNC_STATE"; tvId: string; state: TVState }
   | { type: "REQUEST_STATE"; tvId: string }
   | { type: "APPLY_TO_ALL"; action: Omit<KioskCommand, "tvId"> & { tvId?: string } };
