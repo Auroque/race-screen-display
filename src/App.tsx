@@ -1,10 +1,10 @@
 /**
- * KIOSK DISPLAY SYSTEM
+ * ROVARIS LAP - Sistema de Controle de TVs
  * 
- * Aplicação para exibição em TVs com controle remoto.
+ * Sistema para exibição em TVs de eventos de kart com controle remoto.
  * 
  * ROTAS:
- * - /tv       → Tela de apresentação (abrir nas TVs)
+ * - /tv/:id   → Tela de apresentação (abrir nas TVs: /tv/tv1, /tv/tv2, etc.)
  * - /controle → Tela de controle (dispositivo do operador)
  * - /         → Redireciona para /controle
  */
@@ -30,8 +30,11 @@ const App = () => (
           {/* Página principal redireciona para controle */}
           <Route path="/" element={<Navigate to="/controle" replace />} />
           
-          {/* Tela de apresentação para TVs */}
-          <Route path="/tv" element={<TV />} />
+          {/* Tela de apresentação para TVs - usa parâmetro de rota :id */}
+          <Route path="/tv/:id" element={<TV />} />
+          
+          {/* Compatibilidade: rota antiga redireciona para nova */}
+          <Route path="/tv" element={<Navigate to="/tv/tv1" replace />} />
           
           {/* Tela de controle para operador */}
           <Route path="/controle" element={<Controle />} />

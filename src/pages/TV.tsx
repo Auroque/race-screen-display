@@ -2,19 +2,19 @@
  * TELA DE APRESENTAÇÃO (TV) - MULTI-TV
  * 
  * Esta página deve ser aberta nas TVs em modo fullscreen/kiosk.
- * Cada TV é identificada por um ID na URL.
+ * Cada TV é identificada por um ID na rota URL.
  * 
- * USO:
- * 1. TV 1: /tv?id=tv1
- * 2. TV 2: /tv?id=tv2
- * 3. TV 3: /tv?id=tv3
- * 4. TV 4: /tv?id=tv4
+ * USO (nova rota):
+ * 1. TV 1: /tv/tv1
+ * 2. TV 2: /tv/tv2
+ * 3. TV 3: /tv/tv3
+ * 4. TV 4: /tv/tv4
  * 5. Pressione F11 para fullscreen
  * 
  * MODOS DE EXIBIÇÃO:
  * - race: Placar principal (iframe)
  * - race2: Corrida alternativa (outro iframe)
- * - sponsors: Slideshow de patrocinadores
+ * - sponsors: Slideshow de patrocinadores (SÓ LOGOS, sem texto)
  * 
  * ANIMAÇÕES:
  * - Transições suaves entre modos (fade-zoom, slide, etc.)
@@ -22,14 +22,14 @@
  */
 
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useParams, Navigate } from "react-router-dom";
 import { useKioskSync } from "@/hooks/useKioskSync";
 import { kioskConfig, KioskMode } from "@/config/kioskConfig";
 
 const TV = () => {
-  // Obtém o ID da TV da URL (?id=tv1)
-  const [searchParams] = useSearchParams();
-  const tvId = searchParams.get("id") || "tv1";
+  // Obtém o ID da TV da rota (/tv/:id)
+  const { id } = useParams<{ id: string }>();
+  const tvId = id || "tv1";
 
   // Valida se o ID é válido
   const isValidTv = useMemo(() => 
@@ -53,8 +53,19 @@ const TV = () => {
   const [displaySlide, setDisplaySlide] = useState(state.currentSlide);
   const [slideAnimating, setSlideAnimating] = useState(false);
   
+  // Indicador de TV (mostra brevemente ao carregar)
+  const [showTvIndicator, setShowTvIndicator] = useState(true);
+  
   // Timer do slideshow
   const slideshowTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  /**
+   * Esconde o indicador de TV após 3 segundos
+   */
+  useEffect(() => {
+    const timer = setTimeout(() => setShowTvIndicator(false), 3000);
+    return () => clearTimeout(timer);
+  }, []);
 
   /**
    * Classe CSS para o tipo de animação configurado
@@ -185,22 +196,12 @@ const TV = () => {
     "--animation-duration": `${kioskConfig.animation.duration}ms`
   } as React.CSSProperties;
 
-  // Se TV ID inválido, mostra erro
+  // Patrocinadores ativos
+  const sponsors = state.sponsors || kioskConfig.sponsors;
+
+  // Se TV ID inválido, redireciona
   if (!isValidTv) {
-    return (
-      <div className="tv-container" style={animationStyle}>
-        <div className="tv-fallback">
-          <div className="tv-fallback-icon">❌</div>
-          <h1 className="tv-fallback-title">TV não encontrada</h1>
-          <p className="tv-fallback-text">
-            O ID "{tvId}" não é válido.
-          </p>
-          <p className="tv-fallback-url">
-            Use: /tv?id=tv1 | tv2 | tv3 | tv4
-          </p>
-        </div>
-      </div>
-    );
+    return <Navigate to="/tv/tv1" replace />;
   }
 
   return (
@@ -210,7 +211,9 @@ const TV = () => {
       style={animationStyle}
     >
       {/* Indicador de TV (visível apenas brevemente) */}
-      <div className="tv-id-indicator">{tvId.toUpperCase()}</div>
+      {showTvIndicator && (
+        <div className="tv-id-indicator">{tvId.toUpperCase()}</div>
+      )}
 
       {/* MODO CORRIDA 1: exibe iframe principal */}
       {displayMode === "race" && (
@@ -260,26 +263,27 @@ const TV = () => {
         </div>
       )}
 
-      {/* MODO PATROCINADORES: slideshow com animações */}
+      {/* MODO PATROCINADORES: slideshow APENAS com logos (sem textos) */}
       {displayMode === "sponsors" && (
         <div className={`tv-sponsors ${contentAnimationClass}`}>
-          {(state.sponsors || kioskConfig.sponsors).map((sponsor, index) => (
+          {sponsors.map((sponsor, index) => (
             <div
               key={sponsor.id}
               className={`tv-sponsor-slide ${
                 index === displaySlide ? "active" : "inactive"
               } ${slideAnimating && index === displaySlide ? "slide-entering" : ""}`}
             >
+              {/* APENAS a imagem do logo, sem texto/nome */}
               <img
                 src={sponsor.logo}
-                alt={sponsor.name}
+                alt=""
                 className="tv-sponsor-logo"
                 onError={(e) => {
                   // Se imagem falhar, esconde o slide
                   (e.target as HTMLImageElement).style.display = 'none';
                 }}
               />
-              <span className="tv-sponsor-name">{sponsor.name}</span>
+              {/* REMOVIDO: <span className="tv-sponsor-name">{sponsor.name}</span> */}
             </div>
           ))}
         </div>
