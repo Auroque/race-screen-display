@@ -180,7 +180,10 @@ export const useKioskSync = ({ isController, tvId }: UseKioskSyncOptions) => {
    * Inicializa o BroadcastChannel - stable effect, uses refs for state access
    */
   useEffect(() => {
+    let mounted = true;
+
     const handleCommand = (command: KioskCommand) => {
+      if (!mounted) return;
       // TV processes commands for its own ID
       if (!isController && tvId) {
         if ("tvId" in command && command.tvId !== tvId) return;
@@ -284,6 +287,7 @@ export const useKioskSync = ({ isController, tvId }: UseKioskSyncOptions) => {
     window.addEventListener("kiosk-command", handleCustomEvent);
 
     const handleStorage = (e: StorageEvent) => {
+      if (!mounted) return;
       if (e.key?.startsWith(kioskConfig.storageKeyPrefix) && e.newValue) {
         try {
           const newState = JSON.parse(e.newValue) as TVState;
@@ -301,6 +305,7 @@ export const useKioskSync = ({ isController, tvId }: UseKioskSyncOptions) => {
     window.addEventListener("storage", handleStorage);
 
     return () => {
+      mounted = false;
       channelRef.current?.close();
       window.removeEventListener("kiosk-command", handleCustomEvent);
       window.removeEventListener("storage", handleStorage);
