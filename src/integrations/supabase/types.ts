@@ -14,16 +14,90 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          id: string
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          username: string
+        }
+        Update: {
+          id?: string
+          username?: string
+        }
+        Relationships: []
+      }
+      tv_states: {
+        Row: {
+          state: NonNullable<Json>
+          tv_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          state: NonNullable<Json>
+          tv_id: string
+          updated_at?: string
+        }
+        Update: {
+          state?: NonNullable<Json>
+          tv_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      patch_tv_states: {
+        Args: { _ids: string[]; _patch: Json }
+        Returns: {
+          state: NonNullable<Json>
+          tv_id: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "tv_states"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      remove_sponsor_references: { Args: { _url: string }; Returns: undefined }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "operator"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +224,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["operator"],
+    },
   },
 } as const
