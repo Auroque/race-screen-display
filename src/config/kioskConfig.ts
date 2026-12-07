@@ -104,6 +104,7 @@ export interface TVState {
   iframeUrl2: string;     // URL da corrida alternativa
   sponsors: Sponsor[];    // Lista dinâmica de patrocinadores
   lastUpdate: number;
+  modeStartedAt?: number;
   isTransitioning?: boolean;
 }
 

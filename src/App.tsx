@@ -17,6 +17,8 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import TV from "./pages/TV";
 import Controle from "./pages/Controle";
 import NotFound from "./pages/NotFound";
+import Login from "./pages/Login";
+import { OperatorAuthProvider, ProtectedControl } from "./hooks/useOperatorAuth";
 
 const queryClient = new QueryClient();
 
@@ -26,6 +28,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <OperatorAuthProvider>
         <Routes>
           {/* Página principal redireciona para controle */}
           <Route path="/" element={<Navigate to="/controle" replace />} />
@@ -37,11 +40,13 @@ const App = () => (
           <Route path="/tv" element={<Navigate to="/tv/tv1" replace />} />
           
           {/* Tela de controle para operador */}
-          <Route path="/controle" element={<Controle />} />
+          <Route path="/login" element={<Login />} />
+          <Route element={<ProtectedControl />}><Route path="/controle" element={<Controle />} /></Route>
           
           {/* Página não encontrada */}
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </OperatorAuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

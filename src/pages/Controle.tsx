@@ -24,6 +24,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import SponsorUploader from "@/components/SponsorUploader";
+import { useOperatorAuth } from "@/hooks/useOperatorAuth";
 import { 
   Play, 
   Users, 
@@ -44,6 +45,7 @@ import {
 const Controle = () => {
   // Hook de sincronização (modo Controller)
   const { 
+    isLoading, error, refetch,
     allTvsState,
     connectedTvs,
     setMode, 
@@ -55,12 +57,14 @@ const Controle = () => {
     applyToAll,
   } = useKioskSync({ isController: true });
 
+  const { signOut } = useOperatorAuth();
+
   // TV selecionada atualmente
   const [selectedTv, setSelectedTv] = useState(kioskConfig.tvs[0].id);
   
   // URLs editáveis
-  const [editedUrl1, setEditedUrl1] = useState("");
-  const [editedUrl2, setEditedUrl2] = useState("");
+  const [editedUrl1, setEditedUrl1] = useState<string | null>(null);
+  const [editedUrl2, setEditedUrl2] = useState<string | null>(null);
   
   // Painel de configurações
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -83,13 +87,13 @@ const Controle = () => {
   // Atualiza URLs editáveis quando muda de TV
   const handleTvSelect = (tvId: string) => {
     setSelectedTv(tvId);
-    setEditedUrl1(allTvsState[tvId]?.iframeUrl || "");
-    setEditedUrl2(allTvsState[tvId]?.iframeUrl2 || "");
+    setEditedUrl1(null);
+    setEditedUrl2(null);
   };
 
   // Aplica URL apenas para a TV selecionada
   const applyUrlToSelected = (urlType: "race" | "race2") => {
-    const url = urlType === "race" ? editedUrl1 : editedUrl2;
+    const url = urlType === "race" ? (editedUrl1 ?? currentTvState?.iframeUrl ?? "") : (editedUrl2 ?? currentTvState?.iframeUrl2 ?? "");
     if (url.trim()) {
       setIframeUrl(selectedTv, url.trim(), urlType);
     }
@@ -97,7 +101,7 @@ const Controle = () => {
 
   // Aplica URL para todas as TVs
   const applyUrlToAll = (urlType: "race" | "race2") => {
-    const url = urlType === "race" ? editedUrl1 : editedUrl2;
+    const url = urlType === "race" ? (editedUrl1 ?? currentTvState?.iframeUrl ?? "") : (editedUrl2 ?? currentTvState?.iframeUrl2 ?? "");
     if (url.trim()) {
       applyToAll({ type: "SET_IFRAME_URL", url: url.trim(), urlType });
     }
@@ -147,11 +151,15 @@ const Controle = () => {
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Wifi className="w-4 h-4 text-primary" />
             <span>{connectedTvs.size} TV(s) conectada(s)</span>
+            <Button variant="outline" size="sm" onClick={signOut}>Sair</Button>
           </div>
         </div>
       </header>
 
       <main className="max-w-6xl mx-auto p-4 space-y-6">
+        {isLoading && <p role="status">Carregando configurações...</p>}
+        {error && <div role="alert">Não foi possível carregar as TVs. <Button onClick={()=>refetch()}>Tentar novamente</Button></div>}
+        <fieldset disabled={isLoading || !!error} className="space-y-6">
         {/* Seletor de TVs */}
         <Card>
           <CardHeader className="pb-2">
@@ -166,6 +174,8 @@ const Controle = () => {
                 return (
                   <button
                     key={tv.id}
+                    aria-label={tv.name}
+                    aria-pressed={selectedTv === tv.id}
                     onClick={() => handleTvSelect(tv.id)}
                     className={`
                       flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all
@@ -202,7 +212,7 @@ const Controle = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             {/* Botões para TV selecionada */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Button
                 onClick={() => setMode(selectedTv, "race")}
                 variant={currentTvState?.mode === "race" ? "default" : "outline"}
@@ -258,14 +268,15 @@ const Controle = () => {
           <CardContent className="space-y-4">
             {/* URL do Placar */}
             <div className="space-y-2">
-              <Label className="flex items-center gap-2">
+              <Label htmlFor="race-url" className="flex items-center gap-2">
                 <Play className="w-4 h-4" />
                 URL do Placar (race)
               </Label>
               <div className="flex gap-2">
                 <Input
                   type="url"
-                  value={editedUrl1 || currentTvState?.iframeUrl || ""}
+                  id="race-url"
+                  value={editedUrl1 ?? currentTvState?.iframeUrl ?? ""}
                   onChange={(e) => setEditedUrl1(e.target.value)}
                   placeholder="https://exemplo.com/placar"
                   className="flex-1"
@@ -281,14 +292,15 @@ const Controle = () => {
 
             {/* URL da Corrida alternativa */}
             <div className="space-y-2">
-              <Label className="flex items-center gap-2">
+              <Label htmlFor="race2-url" className="flex items-center gap-2">
                 <Flag className="w-4 h-4" />
                 URL da Corrida (race2)
               </Label>
               <div className="flex gap-2">
                 <Input
                   type="url"
-                  value={editedUrl2 || currentTvState?.iframeUrl2 || ""}
+                  id="race2-url"
+                  value={editedUrl2 ?? currentTvState?.iframeUrl2 ?? ""}
                   onChange={(e) => setEditedUrl2(e.target.value)}
                   placeholder="https://exemplo.com/corrida"
                   className="flex-1"
@@ -320,6 +332,8 @@ const Controle = () => {
             <CardContent>
               <div className="flex items-center justify-center gap-6">
                 <Button
+                  aria-label="Slide anterior"
+                  disabled={currentSponsors.length === 0}
                   onClick={() => setSlide(selectedTv, (currentTvState.currentSlide - 1 + currentSponsors.length) % currentSponsors.length)}
                   variant="outline"
                   size="icon"
@@ -327,11 +341,13 @@ const Controle = () => {
                   <ChevronLeft className="w-6 h-6" />
                 </Button>
                 <div className="text-center">
-                  <span className="text-2xl font-bold">{currentTvState.currentSlide + 1}</span>
+                  <span className="text-2xl font-bold">{currentSponsors.length ? currentTvState.currentSlide + 1 : 0}</span>
                   <span className="text-muted-foreground mx-2">/</span>
                   <span className="text-xl text-muted-foreground">{currentSponsors.length}</span>
                 </div>
                 <Button
+                  aria-label="Próximo slide"
+                  disabled={currentSponsors.length === 0}
                   onClick={() => setSlide(selectedTv, (currentTvState.currentSlide + 1) % currentSponsors.length)}
                   variant="outline"
                   size="icon"
@@ -345,6 +361,7 @@ const Controle = () => {
                 {currentSponsors.map((sponsor, index) => (
                   <button
                     key={sponsor.id}
+                    aria-label={`Mostrar slide ${index + 1}`}
                     onClick={() => setSlide(selectedTv, index)}
                     className={`
                       w-16 h-12 rounded border-2 overflow-hidden bg-black/50
@@ -391,7 +408,8 @@ const Controle = () => {
                   min="1"
                   max="60"
                   value={currentTvState?.slideTime || 5}
-                  onChange={(e) => setSlideTime(selectedTv, Number(e.target.value))}
+                  aria-label="Tempo por slide (segundos)"
+                  onChange={(e) => { const seconds = Number(e.target.value); if (seconds >= 1 && seconds <= 60) setSlideTime(selectedTv, seconds); }}
                   className="w-20"
                 />
               </div>
@@ -424,11 +442,11 @@ const Controle = () => {
               <li>Altere as URLs dos iframes em tempo real</li>
             </ol>
             <div className="mt-4 p-3 bg-muted rounded-lg text-sm">
-              <strong>⚠️ Importante:</strong> A comunicação funciona apenas 
-              se TV e Controle estiverem no mesmo domínio/origem.
+              <strong>Importante:</strong> TVs e controle precisam de internet. Use o endereço publicado em todos os dispositivos. Alguns sites bloqueiam exibição incorporada; nesses casos, abra o placar diretamente na TV. O modo automático exibe patrocinadores a cada 5 minutos por 30 segundos.
             </div>
           </CardContent>
         </Card>
+        </fieldset>
       </main>
 
       {/* Footer */}
