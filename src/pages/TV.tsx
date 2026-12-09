@@ -9,7 +9,7 @@ function RaceFrame({ url, title }: { url: string; title: string }) {
   // X-Frame-Options/CSP externos nem sempre disparam onError. Use uma URL que autorize embed.
   // Nesses casos, abrir o placar diretamente na TV é o fallback; não há como contornar a proteção.
   return failed ? <div className="tv-fallback"><p className="tv-fallback-title">Conteúdo indisponível</p><p className="tv-fallback-text">Verifique se o endereço permite exibição nesta tela.</p></div> :
-    <iframe src={url} className="tv-iframe" title={title} allow="autoplay; fullscreen" referrerPolicy="no-referrer" onError={()=>setFailed(true)} />;
+    <iframe src={url} className="tv-iframe" title={title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" onError={()=>setFailed(true)} />;
 }
 function TVDisplay({ tvId }: { tvId: string }) {
   const { state } = useKioskSync({ isController: false, tvId });
@@ -20,7 +20,7 @@ function TVDisplay({ tvId }: { tvId: string }) {
   const [displayMode, setDisplayMode] = useState<KioskMode>(playback.mode);
   const [phase, setPhase] = useState<'enter' | 'exit' | 'idle'>('idle');
   useEffect(() => { const interval = setInterval(()=>setNow(Date.now()), 250); return ()=>clearInterval(interval); }, []);
-  useEffect(() => { setFailedLogos([]); }, [state.sponsors]);
+  useEffect(() => { setFailedLogos(current => current.length === 0 ? current : []); }, [state.sponsors]);
   useEffect(() => {
     if (playback.mode === displayMode) { setPhase('idle'); return; }
     const duration = kioskConfig.animation.type === 'none' ? 0 : kioskConfig.animation.duration;

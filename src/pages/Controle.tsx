@@ -302,7 +302,7 @@ const Controle = () => {
                   id="race2-url"
                   value={editedUrl2 ?? currentTvState?.iframeUrl2 ?? ""}
                   onChange={(e) => setEditedUrl2(e.target.value)}
-                  placeholder="https://exemplo.com/corrida"
+                  placeholder="https://www.youtube.com/watch?v=..."
                   className="flex-1"
                 />
                 <Button onClick={() => applyUrlToSelected("race2")} size="icon" title="Aplicar nesta TV">
@@ -313,6 +313,9 @@ const Controle = () => {
                 </Button>
               </div>
             </div>
+            <p className="text-sm text-muted-foreground">
+              Pode colar o link normal do YouTube: ele será convertido automaticamente para exibição na TV. O vídeo inicia sem som; a transmissão precisa permitir incorporação.
+            </p>
           </CardContent>
         </Card>
 

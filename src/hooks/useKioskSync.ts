@@ -1,5 +1,5 @@
 /** Estado compartilhado na Lovable Cloud; TVs nunca podem gravar comandos. */
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { kioskConfig, createDefaultTVState, type TVState, type KioskMode, type Sponsor } from '@/config/kioskConfig';
@@ -52,8 +52,10 @@ export const useKioskSync = ({ isController, tvId }: { isController: boolean; tv
     // Mantém a ordem de cliques rápidos, sem sobrescrever configurações de outro campo.
     queue.current = queue.current.catch(()=>{}).then(()=>mutation.mutateAsync({ ids, action })).catch(()=>{});
   };
+  // Mantém o estado inicial estável durante o carregamento para não reiniciar efeitos da TV.
+  const fallbackState = useMemo(() => ({ ...createDefaultTVState(tvId || 'tv1'), sponsors: [] }), [tvId]);
   return {
-    state: allTvsState[tvId!] || { ...createDefaultTVState(tvId || 'tv1'), sponsors: [] },
+    state: allTvsState[tvId!] || fallbackState,
     allTvsState, connectedTvs, isLoading, error, refetch,
     setMode: (id: string, mode: KioskMode) => execute([id], { type: 'SET_MODE', mode }),
     setSlide: (id: string, index: number) => execute([id], { type: 'SET_SLIDE', index }),
