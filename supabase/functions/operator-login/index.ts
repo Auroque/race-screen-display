@@ -36,7 +36,13 @@ Deno.serve(async req => {
     const { error: roleError } = await admin.from('user_roles').upsert({ user_id: userId, role: 'operator' }, { onConflict: 'user_id,role' });
     if (roleError) throw roleError;
     const client = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    let { data, error } = await client.auth.signInWithPassword({ email, password });
+    // Após validar o segredo, sincroniza a conta existente quando a senha foi trocada.
+    if (error?.code === 'invalid_credentials') {
+      const { error: updateError } = await admin.auth.admin.updateUserById(userId, { password: expected });
+      if (updateError) return respond({ error: 'Não foi possível atualizar a senha do operador.' }, 500);
+      ({ data, error } = await client.auth.signInWithPassword({ email, password }));
+    }
     if (error || !data.session) return respond({ error: 'Não foi possível entrar. Verifique a senha configurada.' }, 401);
     return respond({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
   } catch {

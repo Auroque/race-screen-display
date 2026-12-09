@@ -15,7 +15,7 @@ export default function Login() {
   const submit = async (event: FormEvent) => {
     event.preventDefault(); setPending(true); setError('');
     try {
-      const { data, error: loginError } = await supabase.functions.invoke('operator-login', { body: { username, password } });
+      const { data, error: loginError } = await supabase.functions.invoke('operator-login', { body: { username, password }, timeout: 15000 });
       if (loginError) {
         let message = 'Não foi possível entrar. Verifique sua conexão.';
         if ('context' in loginError) {
